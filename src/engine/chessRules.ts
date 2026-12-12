@@ -288,4 +288,4 @@ export function isInsufficientMaterial(board: Board): boolean {
     minors.push(p.type);
   }
   return minors.length <= 1;
-  }
+}
