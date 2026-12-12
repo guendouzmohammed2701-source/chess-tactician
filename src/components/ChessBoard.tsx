@@ -8,7 +8,7 @@ import {
   type PieceType,
 } from "../engine/chessRules";
 import { chooseBestMove } from "../engine/aiEngine";
-import { evaluateState } from "../engine/evaluator";
+import { evaluateBoard } from "../engine/evaluator";
 import {
   generateLegalMoves,
   getGameStatus,
@@ -39,7 +39,8 @@ export function ChessBoard({ playerColor = "w", aiDepth = 3 }: ChessBoardProps) 
 
   const legalMoves = useMemo(() => generateLegalMoves(gameState), [gameState]);
   const gameStatus = useMemo(() => getGameStatus(gameState), [gameState]);
-  const score = useMemo(() => evaluateState(gameState), [gameState]);
+  // التقييم من منظور الأبيض بوحدة البيدق: موجب = أفضلية للأبيض، سالب = أفضلية للأسود.
+  const score = useMemo(() => evaluateBoard(gameState.board) / 100, [gameState]);
 
   // "check" حالة لعبة جارية، وليست نهاية.
   const isOver =
@@ -108,7 +109,7 @@ export function ChessBoard({ playerColor = "w", aiDepth = 3 }: ChessBoardProps) 
           الحالة: <strong>{STATUS_LABELS[gameStatus]}</strong>
         </span>
         <span>
-          التقييم: <strong dir="ltr">{score}</strong>
+          التقييم: <strong dir="ltr">{score > 0 ? "+" : ""}{score.toFixed(2)}</strong>
         </span>
         <button
           type="button"
