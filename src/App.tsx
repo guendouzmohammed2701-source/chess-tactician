@@ -1,6 +1,6 @@
-import React, { useState } from "react";
-import type { Color } from "./moteur/chessRules";
-import { ChessBoard } from "./composants/ChessBoard";
+import { useState } from "react";
+import type { Color } from "./engine/chessRules";
+import { ChessBoard } from "./components/ChessBoard";
 
 export function App() {
   const [playerColor, setPlayerColor] = useState<Color>("w");
