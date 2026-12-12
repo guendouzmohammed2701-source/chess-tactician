@@ -9,7 +9,8 @@ const PIECE_VALUES: Record<PieceType, number> = {
   k: 0,
 };
 
-// جدول تحسين المواقع من منظور الأبيض (من المربع 0 حتى 63 حسب فهرسة الرقعة)
+// جداول تحسين المواقع من منظور الأبيض.
+// الفهرس 0 = a8 والفهرس 63 = h1، مثل ترقيم اللوحة في chessRules.ts.
 const PAWN_PST = [
   0, 0, 0, 0, 0, 0, 0, 0,
   50, 50, 50, 50, 50, 50, 50, 50,
@@ -77,7 +78,8 @@ const KING_MIDGAME_PST = [
 ];
 
 function getPositionalBonus(type: PieceType, color: Color, index: number): number {
-  const mirroredIndex = color === "w" ? index : 63 - index;
+  // للأسود نقلب اللوحة رأسيًا فقط (الصف الأول مع الأخير) بدل قلبها أفقيًا أيضًا.
+  const mirroredIndex = color === "w" ? index : index ^ 56;
   switch (type) {
     case "p":
       return PAWN_PST[mirroredIndex];
@@ -94,6 +96,7 @@ function getPositionalBonus(type: PieceType, color: Color, index: number): numbe
   }
 }
 
+/** التقييم من منظور الأبيض: موجب لصالح الأبيض، سالب لصالح الأسود (بالسنتي-بيدق). */
 export function evaluateBoard(board: Board): number {
   let score = 0;
 
@@ -108,9 +111,7 @@ export function evaluateBoard(board: Board): number {
   return score;
 }
 
-/**
- * يُرجع التقييم من منظور اللاعب الذي عليه الدور (موجب لصالحه، سالب لصالح الخصم)
- */
+/** التقييم من منظور اللاعب صاحب الدور: موجب لصالحه، سالب لصالح خصمه. */
 export function evaluateState(state: GameState): number {
   const whiteScore = evaluateBoard(state.board);
   return state.turn === "w" ? whiteScore : -whiteScore;
