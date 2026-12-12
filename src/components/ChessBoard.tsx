@@ -1,33 +1,31 @@
-import React, { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   applyMove,
   createInitialState,
+  squareName,
   type Color,
   type GameState,
-  type Move,
   type PieceType,
-} from "../moteur/chessRules";
-import { chooseBestMove } from "../moteur/aiEngine";
-import { evaluateState } from "../moteur/evaluator";
-import { generateLegalMoves, getGameStatus } from "../moteur/moveGenerator";
+} from "../engine/chessRules";
+import { chooseBestMove } from "../engine/aiEngine";
+import { evaluateState } from "../engine/evaluator";
+import {
+  generateLegalMoves,
+  getGameStatus,
+  type GameStatus,
+} from "../engine/moveGenerator";
 
 const PIECE_SYMBOLS: Record<Color, Record<PieceType, string>> = {
-  w: {
-    k: "♔",
-    q: "♕",
-    r: "♖",
-    b: "♗",
-    n: "♘",
-    p: "♙",
-  },
-  b: {
-    k: "♚",
-    q: "♛",
-    r: "♜",
-    b: "♝",
-    n: "♞",
-    p: "♟",
-  },
+  w: { k: "♔", q: "♕", r: "♖", b: "♗", n: "♘", p: "♙" },
+  b: { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" },
+};
+
+const STATUS_LABELS: Record<GameStatus, string> = {
+  playing: "جارية",
+  check: "كش!",
+  checkmate: "كش مات",
+  stalemate: "جمود (تعادل)",
+  draw: "تعادل",
 };
 
 interface ChessBoardProps {
@@ -35,17 +33,28 @@ interface ChessBoardProps {
   aiDepth?: number;
 }
 
-export const ChessBoard: React.FC<ChessBoardProps> = ({
-  playerColor = "w",
-  aiDepth = 3,
-}) => {
+export function ChessBoard({ playerColor = "w", aiDepth = 3 }: ChessBoardProps) {
   const [gameState, setGameState] = useState<GameState>(() => createInitialState());
   const [selectedSquare, setSelectedSquare] = useState<number | null>(null);
-  const [isAiThinking, setIsAiThinking] = useState<boolean>(false);
 
   const legalMoves = useMemo(() => generateLegalMoves(gameState), [gameState]);
   const gameStatus = useMemo(() => getGameStatus(gameState), [gameState]);
   const score = useMemo(() => evaluateState(gameState), [gameState]);
+
+  // "check" حالة لعبة جارية، وليست نهاية.
+  const isOver =
+    gameStatus === "checkmate" || gameStatus === "stalemate" || gameStatus === "draw";
+  const isAiTurn = !isOver && gameState.turn !== playerColor;
+
+  // حركة الخصم الآلي: تُلغى تلقائيًا عند بدء مباراة جديدة أو إغلاق الصفحة.
+  useEffect(() => {
+    if (!isAiTurn) return;
+    const timer = setTimeout(() => {
+      const aiMove = chooseBestMove(gameState, aiDepth);
+      if (aiMove) setGameState((prev) => applyMove(prev, aiMove));
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [isAiTurn, gameState, aiDepth]);
 
   const movesFromSelected = useMemo(() => {
     if (selectedSquare === null) return [];
@@ -54,41 +63,22 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
 
   const legalTargetSquares = useMemo(
     () => new Set(movesFromSelected.map((move) => move.to)),
-    [movesFromSelected]
+    [movesFromSelected],
   );
 
-  const triggerAiMoveIfNeeded = (nextState: GameState) => {
-    const nextStatus = getGameStatus(nextState);
-    if (nextStatus !== "playing" || nextState.turn === playerColor) {
-      return;
-    }
-
-    setIsAiThinking(true);
-    setTimeout(() => {
-      const aiMove = chooseBestMove(nextState, aiDepth);
-      if (aiMove) {
-        setGameState((prev) => applyMove(prev, aiMove));
-      }
-      setIsAiThinking(false);
-    }, 120);
-  };
-
   const handleSquareClick = (squareIndex: number) => {
-    if (isAiThinking || gameStatus !== "playing" || gameState.turn !== playerColor) {
-      return;
-    }
+    if (isAiTurn || isOver || gameState.turn !== playerColor) return;
 
     if (selectedSquare !== null && legalTargetSquares.has(squareIndex)) {
+      // عند الترقية نختار الوزير تلقائيًا.
       const chosenMove =
         movesFromSelected.find(
-          (move) => move.to === squareIndex && (!move.promotion || move.promotion === "q")
-        ) || movesFromSelected.find((move) => move.to === squareIndex);
+          (move) => move.to === squareIndex && (!move.promotion || move.promotion === "q"),
+        ) ?? movesFromSelected.find((move) => move.to === squareIndex);
 
       if (chosenMove) {
-        const afterPlayerMove = applyMove(gameState, chosenMove);
-        setGameState(afterPlayerMove);
+        setGameState(applyMove(gameState, chosenMove));
         setSelectedSquare(null);
-        triggerAiMoveIfNeeded(afterPlayerMove);
         return;
       }
     }
@@ -102,24 +92,23 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
   };
 
   const handleReset = () => {
-    setIsAiThinking(false);
     setSelectedSquare(null);
     setGameState(createInitialState());
   };
 
   const displayIndices = useMemo(() => {
     const indices = Array.from({ length: 64 }, (_, i) => i);
-    return playerColor === "w" ? indices : [...indices].reverse();
+    return playerColor === "w" ? indices : indices.reverse();
   }, [playerColor]);
 
   return (
     <div className="w-full max-w-md mx-auto flex flex-col gap-3 p-2">
       <div className="flex items-center justify-between rounded-xl bg-slate-800 text-slate-100 px-4 py-2.5 text-sm">
         <span>
-          الحالة: <strong>{gameStatus}</strong>
+          الحالة: <strong>{STATUS_LABELS[gameStatus]}</strong>
         </span>
         <span>
-          التقييم: <strong>{score}</strong>
+          التقييم: <strong dir="ltr">{score}</strong>
         </span>
         <button
           type="button"
@@ -130,7 +119,11 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
         </button>
       </div>
 
-      <div className="grid grid-cols-8 aspect-square w-full rounded-xl overflow-hidden border-2 border-slate-700 shadow-lg">
+      {/* dir="ltr" ضروري: الصفحة عربية (RTL) ولوحة الشطرنج يجب أن تبقى من a إلى h */}
+      <div
+        dir="ltr"
+        className="grid grid-cols-8 aspect-square w-full rounded-xl overflow-hidden border-2 border-slate-700 shadow-lg"
+      >
         {displayIndices.map((squareIndex) => {
           const row = Math.floor(squareIndex / 8);
           const col = squareIndex % 8;
@@ -152,7 +145,7 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
               type="button"
               onClick={() => handleSquareClick(squareIndex)}
               className={`relative flex items-center justify-center select-none text-3xl sm:text-4xl transition-colors ${bgClass}`}
-              aria-label={`square-${squareIndex}`}
+              aria-label={squareName(squareIndex)}
             >
               {isLegalTarget && !piece && (
                 <span className="h-3 w-3 rounded-full bg-slate-900/40" />
@@ -174,12 +167,12 @@ export const ChessBoard: React.FC<ChessBoardProps> = ({
       </div>
 
       <div className="text-center text-xs text-slate-400">
-        {isAiThinking
-          ? "الخصم الآلي يفكر..."
-          : gameState.turn === playerColor
-          ? "دورك: اختر قطعة ثم اختر خانة الهدف"
-          : "بانتظار حركة الخصم"}
+        {isOver
+          ? "انتهت المباراة"
+          : isAiTurn
+            ? "الخصم الآلي يفكر..."
+            : "دورك: اختر قطعة ثم اختر خانة الهدف"}
       </div>
     </div>
   );
-};
+}
