@@ -7,14 +7,14 @@ import {
   parseFen,
   parseSquare,
   toFen,
-} from "../moteur/chessRules";
+} from "../engine/chessRules";
 import {
   findMove,
   generateLegalMoves,
   getGameStatus,
   moveToUci,
   perft,
-} from "../moteur/moveGenerator";
+} from "../engine/moveGenerator";
 
 const sq = (name: string): number => {
   const s = parseSquare(name);
