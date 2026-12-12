@@ -123,7 +123,7 @@ export function ChessBoard({ playerColor = "w", aiDepth = 3 }: ChessBoardProps) 
       {/* dir="ltr" ضروري: الصفحة عربية (RTL) ولوحة الشطرنج يجب أن تبقى من a إلى h */}
       <div
         dir="ltr"
-        className="grid grid-cols-8 aspect-square w-full rounded-xl overflow-hidden border-2 border-slate-700 shadow-lg"
+        className="grid grid-cols-8 grid-rows-8 aspect-square w-full rounded-xl overflow-hidden border-2 border-slate-700 shadow-lg"
       >
         {displayIndices.map((squareIndex) => {
           const row = Math.floor(squareIndex / 8);
@@ -145,7 +145,7 @@ export function ChessBoard({ playerColor = "w", aiDepth = 3 }: ChessBoardProps) 
               key={squareIndex}
               type="button"
               onClick={() => handleSquareClick(squareIndex)}
-              className={`relative flex items-center justify-center select-none text-3xl sm:text-4xl transition-colors ${bgClass}`}
+              className={`relative flex min-h-0 min-w-0 items-center justify-center select-none text-3xl sm:text-4xl leading-none transition-colors ${bgClass}`}
               aria-label={squareName(squareIndex)}
             >
               {isLegalTarget && !piece && (
